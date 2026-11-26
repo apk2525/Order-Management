@@ -7,6 +7,8 @@ import com.furniture.orders.dto.UpdateOrderRequest;
 import com.furniture.orders.entity.Order;
 import com.furniture.orders.service.OrderCreationService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.repository.query.Param;
@@ -80,7 +82,7 @@ public class OrderController {
     public ResponseEntity<CursorPageResponse> getOrdersByStatusCursor(
             @RequestParam String status,
             @RequestParam(defaultValue = "0") long lastSeenId,
-            @RequestParam(defaultValue = "2") int size){
+            @RequestParam(defaultValue = "2") @Min(1) @Max(100) int size){
             CursorPageResponse cursorPageResponses =
                 orderCreationService.getOrdersByCursor(status, lastSeenId, size);
         return ResponseEntity.ok(cursorPageResponses);

@@ -1,27 +1,24 @@
 package com.furniture.orders.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.furniture.orders.domain.OrderItemStatus;
-import com.furniture.orders.dto.CreateOrderRequest;
-import com.furniture.orders.dto.CursorPageResponse;
-import com.furniture.orders.dto.OrderResponse;
-import com.furniture.orders.dto.UpdateOrderRequest;
+import com.furniture.orders.dto.*;
 import com.furniture.orders.entity.Order;
 import com.furniture.orders.entity.OrderItem;
+import com.furniture.orders.entity.OutboxEvent;
 import com.furniture.orders.exception.OrderNotFoundException;
 import com.furniture.orders.repository.OrderItemRepository;
 import com.furniture.orders.repository.OrderRepository;
+import com.furniture.orders.repository.OutboxEventRepository;
 import jakarta.transaction.Transactional;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -31,6 +28,9 @@ public class OrderCreationService {
 
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final ObjectMapper objectMapper;
+    private final OutboxEventRepository outboxEventRepository;
+
 
     public List<Order> findAll() {
         return orderRepository.findAll();
@@ -47,7 +47,15 @@ public class OrderCreationService {
                 ,createOrderRequest.quantity(),"CREATED");
         order.addItem(orderItem);
         Order savedOrder = orderRepository.save(order);
-        //orderItemRepository.save(orderItem);
+
+        String payload
+        =serializeEvent(createOrderCreatedEvent(savedOrder));
+        OutboxEvent outboxEvent = new OutboxEvent("ORDER_CREATED", savedOrder.getId(), payload);
+        outboxEventRepository.save(outboxEvent);
+/*/testing transactional rollback
+        if (true) {
+            throw new RuntimeException("Simulating transaction failure");
+        }*/
 
         return new OrderResponse(savedOrder.getId()
                 ,"Product" + savedOrder.getProductId()
@@ -151,4 +159,22 @@ public class OrderCreationService {
         return new CursorPageResponse(content, nextCursor, hasNext);
     }
 
+    private OrderCreatedEvent createOrderCreatedEvent(Order order) {
+        List<OrderLineEvent> orderItems =
+        order.getOrderItems()
+                .stream()
+                .map(orderItem ->
+                        new OrderLineEvent(orderItem.getProductId(),orderItem.getQuantity()))
+                .toList();
+        return new OrderCreatedEvent(order.getId(), orderItems);
+    }
+
+    private String serializeEvent(OrderCreatedEvent orderCreatedEvent) {
+        try {
+            return objectMapper.writeValueAsString(orderCreatedEvent);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize orderCreatedEvent", e);
+        }
+
+    }
 }

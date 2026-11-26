@@ -7,6 +7,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.View;
 
 import java.util.stream.Collectors;
@@ -49,5 +50,9 @@ public class GlobalExceptionHandler {
        return ResponseEntity.status(HttpStatus.CONFLICT)
                .body(new  ApiErrorResponse("ORDER_CONFLICT"
                        , "Order was modified by another request. Please reload and try again."));
+    }
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodArgumentNotValidException(HandlerMethodValidationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiErrorResponse("VALIDATION_ERROR", "Invalid request parameter"));
     }
 }
