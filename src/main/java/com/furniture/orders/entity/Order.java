@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,6 +26,7 @@ public class Order {
     private String status;
 
     @OneToMany(mappedBy = "order",cascade = CascadeType.PERSIST)
+    @BatchSize(size = 4)
     List<OrderItem> orderItems = new ArrayList<>();
 
     @Version

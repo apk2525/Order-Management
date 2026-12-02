@@ -184,8 +184,9 @@ public class OrderCreationService {
     public void getAllOrdersforNplusOne() {
 
         //List<Order> orders = orderRepository.findAllWithOrderItems(); --JOIN;FETCH
-        List<Order> orders = orderRepository.findAllBy();
+        //List<Order> orders = orderRepository.findAllBy();--EntityGraph
 
+        List<Order> orders = orderRepository.findAll();
         for (Order order : orders) {
             System.out.println("Order ID: " + order.getId());
 
