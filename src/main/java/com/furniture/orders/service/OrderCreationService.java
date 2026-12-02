@@ -11,13 +11,14 @@ import com.furniture.orders.exception.OrderNotFoundException;
 import com.furniture.orders.repository.OrderItemRepository;
 import com.furniture.orders.repository.OrderRepository;
 import com.furniture.orders.repository.OutboxEventRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -176,5 +177,21 @@ public class OrderCreationService {
             throw new RuntimeException("Failed to serialize orderCreatedEvent", e);
         }
 
+    }
+
+    //n+1
+    @Transactional(readOnly = true)
+    public void getAllOrdersforNplusOne() {
+
+        //List<Order> orders = orderRepository.findAllWithOrderItems(); --JOIN;FETCH
+        List<Order> orders = orderRepository.findAllBy();
+
+        for (Order order : orders) {
+            System.out.println("Order ID: " + order.getId());
+
+            for (OrderItem item : order.getOrderItems()) {
+                System.out.println("Product ID: " + item.getProductId());
+            }
+        }
     }
 }

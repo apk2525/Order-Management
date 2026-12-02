@@ -4,6 +4,7 @@ import com.furniture.orders.entity.Order;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -37,5 +38,13 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             @Param("lastSeenId") Long lastSeenId,
             Pageable pageable);
 
+    //N+1 JOIN FETCH
+    @Query("""
+    SELECT DISTINCT o FROM Order o
+    LEFT JOIN FETCH o.orderItems
+    """)
+    List<Order> findAllWithOrderItems();
 
+    @EntityGraph(attributePaths = "orderItems")
+    List<Order> findAllBy();
 }

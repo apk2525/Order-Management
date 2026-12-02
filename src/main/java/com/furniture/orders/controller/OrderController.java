@@ -87,4 +87,11 @@ public class OrderController {
                 orderCreationService.getOrdersByCursor(status, lastSeenId, size);
         return ResponseEntity.ok(cursorPageResponses);
     }
+
+    @GetMapping("/nplusone")
+    public ResponseEntity<String> demonstrateNPlusOne(){
+        orderCreationService.getAllOrdersforNplusOne();
+        return ResponseEntity.status(HttpStatus.OK).body("check sql logs");
+
+    }
 }
